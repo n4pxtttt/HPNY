@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HPNY 2027 Countdown</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  body { display: grid; place-items: center; }
+
+  /* 2400 x 1800 artboard from IDK.psd, scaled to fit the window */
+  .stage {
+    position: relative;
+    width: min(100vw, 133.333vh);
+    aspect-ratio: 4 / 3;
+    container-type: inline-size;
+    background: #fff url("assets/base.png") center / 100% 100% no-repeat;
+    font-family: "Times New Roman", Times, serif;
+    color: #000;
+  }
+  .stage img { position: absolute; display: block; height: auto; user-select: none; pointer-events: none; }
+
+  /* positions are PSD pixels / 2400 (x) or / 1800 (y) */
+  #peng-h { left: 24.917%; top: 8.611%; width: 10.375%; }
+  #peng-p { left: 38%;     top: 8.611%; width: 10.417%; }
+  #peng-n { left: 50.792%; top: 8.611%; width: 10.375%; }
+  #peng-y { left: 64.042%; top: 8.333%; width: 8.667%; }
+  #fireworks { left: 81.458%; top: 2.222%; width: 17.5%; }
+  #zzz { left: 55.833%; top: 72.5%; width: 4.667%; }
+
+  .line {
+    position: absolute; left: 0; right: 0; margin: 0;
+    text-align: center; font-size: 5.85cqw; line-height: 1; font-weight: 400;
+    white-space: nowrap;
+  }
+  #countdown { top: 39.53%; font-variant-numeric: tabular-nums; }
+  #tills     { top: 47.64%; }
+  #hny       { top: 56.2%; }
+
+  /* motion */
+  .bob { animation: bob 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+  #peng-p { animation-delay: -.6s; }
+  #peng-n { animation-delay: -1.2s; }
+  #peng-y { animation-delay: -1.8s; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    25% { transform: translateY(-2.5%) rotate(-2deg); }
+    75% { transform: translateY(-2.5%) rotate(2deg); }
+  }
+  #fireworks { animation: twinkle 1.8s ease-in-out infinite; }
+  @keyframes twinkle {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.06) rotate(3deg); opacity: .75; }
+  }
+  #zzz { animation: snore 3s ease-in-out infinite; }
+  @keyframes snore {
+    0% { transform: translate(0, 0); opacity: 0; }
+    30%, 70% { opacity: 1; }
+    100% { transform: translate(15%, -30%); opacity: 0; }
+  }
+
+  /* midnight */
+  .stage.party .bob { animation: jump .5s ease-in-out infinite alternate; }
+  @keyframes jump { from { transform: translateY(0); } to { transform: translateY(-8%); } }
+  .stage.party #fireworks { animation-duration: .5s; }
+  .stage.party #zzz { display: none; }
+  .confetti { position: absolute; top: -3%; width: .8%; aspect-ratio: 1 / 2; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(3400%) rotate(720deg); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-label="Happy New Year 2027 countdown">
+  <img id="peng-h" class="bob" src="assets/peng-h.png" alt="">
+  <img id="peng-p" class="bob" src="assets/peng-p.png" alt="">
+  <img id="peng-n" class="bob" src="assets/peng-n.png" alt="">
+  <img id="peng-y" class="bob" src="assets/peng-y.png" alt="">
+  <img id="fireworks" src="assets/fireworks.png" alt="">
+  <img id="zzz" src="assets/zzz.png" alt="">
+
+  <p class="line" id="countdown" aria-live="off">DD:HH:MM:SS</p>
+  <p class="line" id="tills">Tills</p>
+  <h1 class="line" id="hny">Happy New Years</h1>
+</main>
+
+<script>
+  // Midnight, 1 Jan 2027, in the viewer's local time.
+  // Add ?test=10 to the URL to preview the midnight moment 10 seconds from now.
+  const params = new URLSearchParams(location.search);
+  const target = params.has("test")
+    ? Date.now() + Number(params.get("test")) * 1000
+    : new Date(2027, 0, 1, 0, 0, 0).getTime();
+
+  const stage = document.getElementById("stage");
+  const cd = document.getElementById("countdown");
+  const tills = document.getElementById("tills");
+  const pad = n => String(n).padStart(2, "0");
+  let partied = false;
+
+  function tick() {
+    if (partied) return;
+    const left = Math.max(0, target - Date.now());
+    const s = Math.floor(left / 1000);
+    cd.textContent = `${pad(Math.floor(s / 86400))}:${pad(Math.floor(s / 3600) % 24)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+    if (left === 0 && !partied) party();
+  }
+
+  function party() {
+    partied = true;
+    stage.classList.add("party");
+    cd.textContent = "2027";
+    tills.textContent = "🎉";
+    const colors = ["#e8156f", "#1d8fd6", "#8ee68a", "#ffe100", "#ff7a00", "#7d2ee8", "#86c9d3"];
+    for (let i = 0; i < 120; i++) {
+      const c = document.createElement("i");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "%";
+      c.style.background = colors[i % colors.length];
+      c.style.animationDuration = 2.5 + Math.random() * 3 + "s";
+      c.style.animationDelay = Math.random() * 2 + "s";
+      stage.appendChild(c);
+    }
+  }
+
+  tick();
+  setInterval(tick, 250);
+</script>
+</body>
+</html>
